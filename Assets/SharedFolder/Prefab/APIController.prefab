@@ -1,0 +1,144 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1735056280675803433
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1735056280675803438}
+  - component: {fileID: 1735056280675803439}
+  m_Layer: 5
+  m_Name: APIController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1735056280675803438
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1735056280675803433}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1735056280675803439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1735056280675803433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c8665eb9852bf34dbaa53d5564e7371, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  operator: 
+  DummyData: 
+  titleData:
+    api_url: 
+    wss_url: 
+    server_url: 
+    server_port: 
+    game_name: 
+    game_id: 
+  isWin: 0
+  IsBotInGame: 1
+  winningStatus:
+    Id: 
+    Amount: 0
+    WinCutOff:
+      min: 0
+      max: 0
+    WinProbablity: 0
+    Game_Id: 
+    Operator: 
+  userDetails:
+    Id: 
+    name: 
+    token: 
+    session_token: 
+    balance: 0
+    currency_type: 
+    game_Id: 
+    gameId: 
+    operatorDomainUrl: 
+    platform: 
+    isBlockApiConnection: 0
+    bootAmount: 0
+    isWin: 0
+    hasBot: 0
+    commission: 0
+    maxWin: 0
+  betRequest: []
+  isPlayByDummyData: 0
+  maxWinAmount: 0
+  isClickDeopsit: 0
+  defaultBootAmount: 25
+  waitingForResponseDelay: 4
+  retryDelay: 7
+  apiRequestList: []
+  isInFocus: 1
+  isOnline: 1
+  MobileShow: 0
+  BackendAPIURL:
+    LootrixMatchAPI: https://b465kezbry2ssew2w6w56x3jhi0ennyi.lambda-url.ap-south-1.on.aws/
+    LootrixTransactionAPI: https://vbklyx2pq3nh6xf3vr55vmrwem0ldawq.lambda-url.ap-south-1.on.aws/
+    LootrixGetServerAPI: https://htatuqjumsb7qhv3yvmfx6jlza0pdwyg.lambda-url.ap-south-1.on.aws/
+    LootrixInternetCheckAPI: https://6rugffwb323fkm7j7umild4vjm0hfcfm.lambda-url.ap-south-1.on.aws/
+    LootrixValidateServerAPI: https://vbklyx2pq3nh6xf3vr55vmrwem0ldawq.lambda-url.ap-south-1.on.aws/
+    LootrixServerInactiveAPI: https://waekhvdxviqdmzdzo6hisjqsli0bvajw.lambda-url.ap-south-1.on.aws/?requestType=ServerInactive&Id&Message
+    LootrixAudioUpdate: https://lfu76bhfx3dif4sglqij4qu6ou0hghmx.lambda-url.ap-south-1.on.aws/
+    LootrixHost: turbogames.utwebapps.com
+    isGetData: 0
+  betlistArray: []
+  authentication:
+    Id: 
+    name: 
+    token: 
+    session_token: 
+    balance: 0
+    currency_type: 
+    gamename: 
+    operatorname: 
+    operatorDomainUrl: 
+    platform: 
+    returnurl: 
+    client_url: 
+    music: 1
+    sound: 1
+    environment: 
+    server_type: colyseus
+    title_data: 
+    entryAmountDetails:
+      betValues: 
+      maxBetValue: 0
+      minBetValue: 0
+      incrementValue: 0
+      decrementValue: 0
+      entryAmounts: 
+      smallBlinds: 
+      potLimits: 
+      chaalLimits: 
+      player_count: 2
+      comission: 0
+  winningBetCalled: 0
+  matchResponse:
+    status: 0
+    MatchToken: 
+    MatchCount: 0
+    WinChance: 0
+    Message: 
+    IsRandom: 0
+    balance: 0

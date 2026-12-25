@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IQPlay — Dice</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: #0d0d1a;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    #gameFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      z-index: 1;
+    }
+
+    /* ── Build version tags ──────────────────────────────────────────── */
+    #htmlVersion {
+      position: fixed;
+      bottom: 6px; left: 8px;
+      z-index: 9999;
+      font-size: 10px;
+      color: rgba(255,255,255,0.25);
+      pointer-events: none;
+      font-family: monospace;
+    }
+    #serverVersion {
+      position: fixed;
+      bottom: 6px; right: 8px;
+      z-index: 9999;
+      font-size: 10px;
+      color: rgba(255,215,0,0.35);
+      pointer-events: none;
+      font-family: monospace;
+    }
+    #gameVersion {
+      position: fixed;
+      bottom: 18px; left: 8px;
+      z-index: 9999;
+      font-size: 10px;
+      color: rgba(255,255,255,0.2);
+      pointer-events: none;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- src is set by JS so the iframe never double-loads -->
+  <iframe id="gameFrame" allow="fullscreen" title="Dice"></iframe>
+
+  <div id="gameVersion">GAME v—</div>
+  <div id="htmlVersion">HTML v1.1.0</div>
+  <div id="serverVersion">SERVER v—</div>
+
+  <script>
+    var API = "https://d3g6vzto00ntef.cloudfront.net";
+
+    // ── Fetch server version ─────────────────────────────────────────────
+    fetch(API + "/version")
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        document.getElementById("serverVersion").textContent = "SERVER v" + d.version;
+      })
+      .catch(function() {});
+
+    // ── Build the iframe URL in the general operator-convention shape ─────
+    // Address bar keeps ?session=... ; the iframe gets ?game=&user=&token=&currency=&operator=&lang=
+    // "token" here is still the opaque one-time session code, never the decrypted JWT.
+    async function buildGameFrameUrl(session) {
+      try {
+        var res = await fetch(API + "/game/session", {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({ code: session }),
+        });
+        if (!res.ok) return "game.html?token=" + session;
+
+        var data = await res.json();
+        var q = new URLSearchParams({
+          game:     data.game     || "dice",
+          user:     data.user     || "",
+          token:    session,
+          currency: data.currency || "",
+          operator: data.operator || "",
+          lang:     data.lang     || "en",
+        });
+        return "game.html?" + q.toString();
+      } catch (err) {
+        console.error("[IQPlay] session resolve failed:", err);
+        return "game.html?token=" + session;
+      }
+    }
+
+    // ── On load: set iframe src ONCE (prevents double Unity load) ────────
+    (async function initSession() {
+      var params   = new URLSearchParams(window.location.search);
+      var session  = params.get("session");
+      var frame    = document.getElementById("gameFrame");
+
+      if (session) {
+        frame.src = await buildGameFrameUrl(session);
+      } else if (params.get("token")) {
+        frame.src = "game.html?" + params.toString();
+      } else {
+        frame.src = "game.html"; // demo mode — no login needed
+      }
+    })();
+
+    // ── Messages from Unity iframe ────────────────────────────────────────
+    window.addEventListener("message", function(e) {
+      if (!e.data) return;
+
+      if (window.parent !== window && e.source === window.parent) {
+        var frame = document.getElementById("gameFrame");
+        var type  = e.data && e.data.type;
+        if (frame && frame.contentWindow && typeof type === "string" && type.indexOf("iqplay_") === 0) {
+          console.log("[Balance][wrapper] site -> game: forwarding " + type + (e.data.balance != null ? " balance=" + e.data.balance : ""));
+          frame.contentWindow.postMessage(e.data, "*");
+        } else {
+          console.log("[Balance][wrapper] site message not forwarded (type=" + type + ", frameReady=" + !!(frame && frame.contentWindow) + ")");
+        }
+        return;
+      }
+
+      if (e.data.type === "iqplay_game_version") {
+        document.getElementById("gameVersion").textContent = "GAME v" + e.data.version;
+        return;
+      }
+
+      if (e.data.type === "iqplay_session_expired") {
+        console.log("[IQPlay] session expired — reloading");
+        window.location.href = window.location.pathname;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>IQPlay — Dice</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        position: fixed;
+        width: 100%; height: 100%;
+        background: #0d0d1a;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #unity-container { position: relative; }
+      #unity-canvas { display: block; }
+      #unity-loading-bar {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+      }
+      #unity-logo {
+        width: 154px; height: 130px;
+        background: url('TemplateData/unity-logo-dark.png') no-repeat center;
+        margin: 0 auto 10px;
+      }
+      #unity-progress-bar-empty {
+        width: 200px; height: 8px;
+        background: #1a1a2e;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      #unity-progress-bar-full {
+        height: 100%;
+        background: #f97316;
+        width: 0%;
+        transition: width 0.1s;
+      }
+      #unity-footer { display: none; }
+      #unity-warning { color: #f87171; font-size: 12px; text-align: center; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <div id="unity-container">
+      <canvas id="unity-canvas" width={{{ WIDTH }}} height={{{ HEIGHT }}} tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-logo"></div>
+        <div id="unity-progress-bar-empty">
+          <div id="unity-progress-bar-full"></div>
+        </div>
+      </div>
+      <div id="unity-warning"></div>
+      <div id="unity-footer"></div>
+    </div>
+    <!-- Shared IQPlay WebGL template (com.iqplay.gameclient/WebGLTemplates~/IQPlay).
+         Page events go to the fixed-name "IQPlayBridge" object in every game. -->
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+
+      // Some games' jslibs (SetWebCursor in Limbo, Balloon) call a global setCursor().
+      function setCursor(c) { canvas.style.cursor = c; }
+
+      // "fit": letterbox to the build's native aspect ratio.
+      // "fill": fill the whole viewport, for games whose UI adapts to any aspect.
+      var FIT_MODE = "fit";
+      var NATIVE_W = {{{ WIDTH }}};
+      var NATIVE_H = {{{ HEIGHT }}};
+      function resizeCanvas() {
+        var vp = window.visualViewport;
+        var vw = vp ? vp.width  : window.innerWidth;
+        var vh = vp ? vp.height : window.innerHeight;
+        var aspect = NATIVE_W / NATIVE_H;
+        var w, h;
+        if (FIT_MODE === "fill")   { w = vw;  h = vh; }
+        else if (vw / vh < aspect) { w = vw;  h = vw / aspect; }
+        else                       { h = vh;  w = vh * aspect;  }
+        w = Math.round(w); h = Math.round(h);
+        canvas.style.width  = w + "px";
+        canvas.style.height = h + "px";
+        document.getElementById("unity-container").style.width  = w + "px";
+        document.getElementById("unity-container").style.height = h + "px";
+      }
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", resizeCanvas);
+      }
+
+      function unityShowBanner(msg, type) {
+        document.querySelector("#unity-warning").innerHTML = msg;
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#if MEMORY_FILENAME
+        memoryUrl: buildUrl + "/{{{ MEMORY_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "{{{ COMPANY_NAME }}}",
+        productName: "{{{ PRODUCT_NAME }}}",
+        productVersion: "{{{ PRODUCT_VERSION }}}",
+        showBanner: unityShowBanner,
+      };
+
+      document.querySelector("#unity-loading-bar").style.display = "block";
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function() {
+        createUnityInstance(canvas, config, function(progress) {
+          document.querySelector("#unity-progress-bar-full").style.width = (100 * progress) + "%";
+        }).then(function(unityInstance) {
+          window._unityInstance = unityInstance;
+          document.querySelector("#unity-loading-bar").style.display = "none";
+        }).catch(function(message) {
+          var errorDiv = document.createElement("div");
+          errorDiv.style = "position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#1a1a1a;color:#ff4444;padding:20px;border-radius:8px;font-family:sans-serif;text-align:center;z-index:999;";
+          errorDiv.innerHTML = "<b>Failed to load game</b><br><small>" + message + "</small>";
+          document.body.appendChild(errorDiv);
+        });
+      };
+
+      document.body.appendChild(script);
+
+      window.addEventListener("message", function(e) {
+        var isIqplay = e.data && typeof e.data.type === "string" && e.data.type.indexOf("iqplay_") === 0;
+        if (e.source !== window.parent) {
+          if (isIqplay) console.log("[Balance][game.html] ignored " + e.data.type + " — not from parent page");
+          return;
+        }
+        if (!e.data) return;
+        if (!window._unityInstance) {
+          if (isIqplay) console.log("[Balance][game.html] dropped " + e.data.type + " — Unity not loaded yet");
+          return;
+        }
+        if (e.data.type === "iqplay_topup") {
+          var amount = parseFloat(e.data.amount);
+          if (!isNaN(amount) && amount !== 0)
+            window._unityInstance.SendMessage("IQPlayBridge", "AddBalance", amount.toString());
+        }
+        if (e.data.type === "iqplay_balance_refresh") {
+          console.log("[Balance][game.html] iqplay_balance_refresh -> Unity RequestBalanceRefresh");
+          window._unityInstance.SendMessage("IQPlayBridge", "RequestBalanceRefresh", "");
+        }
+        if (e.data.type === "iqplay_balance_update" && e.data.balance != null) {
+          console.log("[Balance][game.html] iqplay_balance_update balance=" + e.data.balance + " -> Unity DirectBalanceUpdate");
+          window._unityInstance.SendMessage("IQPlayBridge", "DirectBalanceUpdate", String(e.data.balance));
+        }
+      });
+
+      document.addEventListener("visibilitychange", function() {
+        console.log("[RC][page] visibilitychange hidden=" + document.hidden + " at " + new Date().toISOString() + " unity=" + !!window._unityInstance);
+        if (!window._unityInstance) return;
+        window._unityInstance.SendMessage("IQPlayBridge", "NotifyFocusChange", document.hidden ? "0" : "1");
+      });
+
+      window.addEventListener("offline", function() {
+        console.log("[RC][page] offline at " + new Date().toISOString());
+        if (!window._unityInstance) return;
+        window._unityInstance.SendMessage("IQPlayBridge", "NotifyBrowserOffline", "");
+      });
+
+      window.addEventListener("online", function() {
+        console.log("[RC][page] online at " + new Date().toISOString());
+        if (!window._unityInstance) return;
+        window._unityInstance.SendMessage("IQPlayBridge", "NotifyBrowserOnline", "");
+      });
+    </script>
+  </body>
+</html>
