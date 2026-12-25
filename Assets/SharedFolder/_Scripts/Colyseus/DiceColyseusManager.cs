@@ -1,4 +1,6 @@
-using System;
+﻿using System;
+using Colyseus;
+using System.Collections.Generic;
 using IQPlay.GameClient;
 using UnityEngine;
 
@@ -63,6 +65,21 @@ public class DiceColyseusManager : BaseColyseusManager<DiceRoomState>
         if (_roundInFlight) return; // ignore double-sends
 
         CurrentClientRoundId = Guid.NewGuid().ToString("N");
+        SendStartRound(betAmount, chance, isHigh, hardcore);
+    }
+
+    // clientRoundId should be a fresh Guid per round � it's the idempotency key
+    // the server uses to dedupe a retried start_round.
+    public void SendStartRound(float betAmount, float chance, bool isHigh, bool hardcore = false)
+    {
+        if (_room == null)
+        {
+            SafeInvokeError(new ErrorData { code = "NOT_CONNECTED", message = "Not connected to server.", retryable = true });
+            return;
+        }
+        if (_roundInFlight) return; // ignore double-sends
+
+        CurrentClientRoundId = Guid.NewGuid().ToString("N");
         _roundInFlight = true;
         _ = _room.Send("place_bet", new
         {
@@ -74,6 +91,14 @@ public class DiceColyseusManager : BaseColyseusManager<DiceRoomState>
             hardcore,
         });
     }
+
+    // Send on both press (holding=true) and release (holding=false) of the
+    // pump button. Only send on CHANGE - the server rate-limits messages.
+    public void SendSetHolding(bool holding) =>
+        _ = _room?.Send("set_holding", new { holding });
+
+    public void SendCashOut() =>
+        _ = _room?.Send("cash_out", new { });
 
     // Optimistic balance update from the page bridge, then an authoritative refresh.
     public override void DirectBalanceUpdate(string amountStr)

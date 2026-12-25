@@ -144,7 +144,8 @@ public class GameManager : MonoBehaviour
 
         if (_uiInitialised)
         {
-            UpdateBalanceUI();
+            //UpdateBalanceUI();
+            if (!_holdBalanceUi) UpdateBalanceUI();
             return;
         }
         _uiInitialised = true;
@@ -281,9 +282,12 @@ public class GameManager : MonoBehaviour
         // Server validates, debits, rolls and settles. We only get the answer
         // back via OnServerRoundResult.
         NetworkHandler.instance.StartIdleSession(_check: false);
+
         //DiceColyseusManager.Instance.SendBet(BetAmtVal, ChanceNumber, SliderValue == 1);
-        bool hardcore = hardcoreToggle != null && hardcoreToggle.isOn;
-        DiceColyseusManager.Instance.SendBet(BetAmtVal, ChanceNumber, SliderValue == 1, hardcore);
+        /*bool hardcore = hardcoreToggle != null && hardcoreToggle.isOn;
+        DiceColyseusManager.Instance.SendBet(BetAmtVal, ChanceNumber, SliderValue == 1, hardcore);*/
+
+        DiceColyseusManager.Instance.SendBet(BetAmtVal, ChanceNumber, SliderValue == 1);
     }
     private void ShowInsufficientBalance()
     {
@@ -484,8 +488,8 @@ public class GameManager : MonoBehaviour
     /// <summary>Replaces WinningBetAPICall: shows the popup from the server result.</summary>
     void ShowRoundOutcome(bool isWin)
     {
-        _holdBalanceUi = false;
-        UpdateBalanceUI();
+        //_holdBalanceUi = false;
+        //UpdateBalanceUI();
         if (isWin && _lastResult != null)
         {
             gameHud.WinPopUpPanel.SetActive(true);
@@ -507,6 +511,10 @@ public class GameManager : MonoBehaviour
     }
     void HideWinnerPanel()
     {
+        // Show the winnings only after the win popup has been seen.
+        _holdBalanceUi = false;
+        UpdateBalanceUI();
+
         if (gameHud.WinPopUpPanel.activeInHierarchy)
         {
             gameHud.WinPopUpPanel.SetActive(false);

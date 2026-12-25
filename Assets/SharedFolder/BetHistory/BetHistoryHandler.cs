@@ -15,6 +15,8 @@ public class BetHistoryHandler : MonoBehaviour
         get; private set;
     }
     [SerializeField] private List<Betlist> betLists = new List<Betlist>();
+    public List<Betlist> Betlists { get { return betLists; } private set { betLists = value; } }
+
     [SerializeField] private GameObject betItemPrefab;
     [SerializeField] private Transform betContainer;
     [SerializeField] private GameObject betHistoryGameobject;
@@ -23,17 +25,6 @@ public class BetHistoryHandler : MonoBehaviour
     [SerializeField] private Button closeButton;
     private Dictionary<string, GameObject> betUIItems = new Dictionary<string, GameObject>();
     public ScrollRect scrollView;
-    public List<Betlist> Betlists
-    {
-        get
-        {
-            return betLists;
-        }
-        private set
-        {
-            betLists = value;
-        }
-    }
     private Queue<GameObject> betItemPool = new Queue<GameObject>();
     private const int PoolSize = 5;
     private int _remainingBetCount;
@@ -49,6 +40,12 @@ public class BetHistoryHandler : MonoBehaviour
     void Start()
     {
         SessionEvents.OnUserDetailsUpdate += OnUserDetailsUpdate;
+        DiceColyseusManager.Instance.OnBetHistoryReceived += OnBetHistoryReceived;
+    }
+    private void OnBetHistoryReceived(List<Betlist> bets)
+    {
+        Debug.Log("betList Check : " + JsonConvert.SerializeObject(bets));
+        AddMyBetHistory(bets, 0);
     }
 
     private void OnUserDetailsUpdate()
@@ -98,48 +95,6 @@ public class BetHistoryHandler : MonoBehaviour
 
     private void GetLastBet(string matchID)
     {
-        /*var authentication = APIController.instance.authentication;
-        var userDetails = APIController.instance.userDetails;
-
-        if (authentication.operatorname == "demo")
-        {
-            return;
-        }
-        if (string.IsNullOrWhiteSpace(userDetails.gameId))
-        {
-            return;
-        }
-
-        List<KeyValuePojo> param = new List<KeyValuePojo>();
-        param.Add(new KeyValuePojo { keyId = "user_id", value = authentication.Id });
-        param.Add(new KeyValuePojo { keyId = "operator", value = authentication.operatorname });
-        param.Add(new KeyValuePojo { keyId = "game_id", value = userDetails.gameId });
-        param.Add(new KeyValuePojo { keyId = "request_type", value = "getleastbet" });
-        param.Add(new KeyValuePojo { keyId = "limit", value = "20" });
-        param.Add(new KeyValuePojo { keyId = "match_id", value = matchID });
-        WebApiManager.Instance.GetNetWorkCall(NetworkCallType.POST_METHOD_USING_JSONDATA, authentication.client_url, param, (success, error, body) =>
-        {
-            if (success)
-            {
-                JObject jsonObject = JObject.Parse(body);
-                if ((int)jsonObject["code"] == 200)
-                {
-                    JObject betlistString = JObject.Parse(jsonObject["data"].ToString());
-                    List<Betlist> betlistArray = JsonConvert.DeserializeObject<List<Betlist>>(betlistString["betlist"]?.ToString());
-                    int balance = int.Parse(betlistString["balance"].ToString());
-                    AddMyBetHistory(betlistArray, balance);
-                }
-                else
-                {
-                    DebugHelper.Log("GetLastBet response is : " + (string)jsonObject["message"]);
-                }
-            }
-            else
-            {
-                DebugHelper.Log("GetLastBet response is : " + error);
-            }
-        });*/
-
         if (!GameConfig.IsB2BMode) return;
         DiceColyseusManager.Instance.RequestBetHistory();
     }
@@ -195,7 +150,6 @@ public class BetHistoryHandler : MonoBehaviour
             MyBetDetailsContailer betUI = newItem.GetComponent<MyBetDetailsContailer>();
             if (betUI != null)
             {
-                /*betUI.SetData(bet);*/
                 int index = betLists.Count - 1;
                 betUI.SetData(bet, index);
             }
@@ -211,7 +165,6 @@ public class BetHistoryHandler : MonoBehaviour
                 MyBetDetailsContailer betUI = existingItem.GetComponent<MyBetDetailsContailer>();
                 if (betUI != null)
                 {
-                    /*betUI.SetData(bet);*/
                     betUI.SetData(bet, index);
                 }
             }
@@ -248,7 +201,7 @@ public class BetHistoryHandler : MonoBehaviour
     }
     public void ShowBetHistory()
     {
-        
+
         betHistoryGameobject.SetActive(true);
         scrollView.verticalNormalizedPosition = 1;
         UIController_Dice.UIInstance.settingsPanel.HideSettings();
@@ -257,76 +210,5 @@ public class BetHistoryHandler : MonoBehaviour
     public void HideBetHistory()
     {
         betHistoryGameobject.SetActive(false);
-    }
-}
-
-
-
-
-[Serializable]
-/*public class Betlist
-{
-    public string id;
-    public double bet_amount;
-    public double win_amount;
-    public string dateTime;
-    public string matchID;
-
-    public string GetDateAndTimeString()
-    {
-        DateTime.TryParse(dateTime, out DateTime parsedDateTime);
-        return parsedDateTime.ToString("yyyy-MM-dd HH:mm"); ;
-
-    }
-
-    public DateTime GetDateAndTime()
-    {
-        DateTime data;
-        DateTime.TryParse(dateTime, out data);
-        return ConvertToLocalTime(dateTime);
-    }
-
-    public DateTime ConvertToLocalTime(string dateTimeString)
-    {
-        if (DateTime.TryParse(dateTimeString, out DateTime parsedDateTime))
-        {
-            return parsedDateTime.ToLocalTime();
-        }
-        else
-        {
-            return parsedDateTime;
-        }
-    }
-}*/
-public class Betlist
-{
-    public string id;
-    public double bet_amount;
-    public double win_amount;
-    public string dateTime;
-    public string matchID;
-
-    public string GetDateAndTimeString()
-    {
-        return ConvertToLocalTime(dateTime).ToString("yyyy-MM-dd HH:mm:ss");
-    }
-
-    public DateTime GetDateAndTime()
-    {
-        DateTime data;
-        DateTime.TryParse(dateTime, out data);
-        return ConvertToLocalTime(dateTime);
-    }
-
-    public DateTime ConvertToLocalTime(string dateTimeString)
-    {
-        if (DateTime.TryParse(dateTimeString, out DateTime parsedDateTime))
-        {
-            return parsedDateTime.ToLocalTime();
-        }
-        else
-        {
-            return parsedDateTime;
-        }
     }
 }
